@@ -29,7 +29,7 @@ public class AuthController {
     private final AdminLoginHistoryRepository loginHistoryRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @org.springframework.beans.factory.annotation.Value("${app.admin.password:Horizon2024}")
+    @org.springframework.beans.factory.annotation.Value("${app.admin.password:}")
     private String defaultAdminPassword;
 
     public AuthController(
@@ -47,7 +47,7 @@ public class AuthController {
 
     /**
      * POST /api/auth/login
-     * Body: { "username": "admin", "password": "Horizon2024" }
+     * Body: { "username": "admin", "password": "<APP_ADMIN_PASSWORD>" }
      * Returns JWT token and session ID on success.
      */
     @PostMapping("/login")
@@ -63,9 +63,10 @@ public class AuthController {
 
         boolean passwordMatches = adminUserOpt.isPresent() && passwordEncoder.matches(request.getPassword(), adminUserOpt.get().getPassword());
 
-        // Handle default admin credentials case-insensitively for initial bootstrap / fallback
+        // Handle initial bootstrap / fallback admin credentials from app.admin.password (.env)
         if (!passwordMatches && ("admin".equalsIgnoreCase(username) || "horizonstudio".equalsIgnoreCase(username))) {
-            if (defaultAdminPassword != null && (defaultAdminPassword.equals(request.getPassword()) || "Horizon2024".equals(request.getPassword()))) {
+            if (defaultAdminPassword != null && !defaultAdminPassword.isBlank()
+                    && defaultAdminPassword.equals(request.getPassword())) {
                 AdminUser user = adminUserOpt.orElseGet(() -> new AdminUser(username.toLowerCase(), ""));
                 user.setUsername(username.toLowerCase());
                 user.setPassword(passwordEncoder.encode(request.getPassword()));
